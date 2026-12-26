@@ -28,6 +28,7 @@ thead th{font-size:.9rem;color:var(--suave)}tbody th{font-weight:400}#premio td{
 .boleto div{border-radius:8px;text-align:center;padding:6px 0;line-height:1.15;font-weight:700;font-size:.95rem}
 .boleto small{display:block;font-weight:400;font-size:.75rem}
 @media(max-width:480px){.boleto{grid-template-columns:repeat(7,1fr)}}
+input{display:block;width:100%;max-width:260px;font:inherit;padding:10px 12px;margin-top:6px;border:1px solid var(--suave);border-radius:10px;background:#fff;color:inherit}
 details{margin-top:12px}summary{cursor:pointer;color:var(--azul);padding:8px 0}
 a{color:var(--azul)}:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
 footer{margin-top:40px;border-top:1px solid var(--linea);padding-top:16px}
@@ -53,6 +54,9 @@ footer{margin-top:40px;border-top:1px solid var(--linea);padding-top:16px}
   <h2>Cuánto recibirías en efectivo</h2>
   <p class="s">Premio por acertar los 6 números, menos el 10% que se retiene a los premios de L 30,000 o más.</p>
   <table><thead><tr><th></th><th>Sencilla<br>(L 10)</th><th>Doble<br>(L 20)</th></tr></thead><tbody id="premio"></tbody></table>
+  <p class="s" style="margin-top:10px" id="visto"></p>
+  <label for="otro">¿Cambió el premio? Escribí el de la jugada sencilla:</label>
+  <input id="otro" inputmode="numeric" autocomplete="off" placeholder="1,500,000">
   <p class="s" style="margin-top:10px">Los premios por 3, 4 y 5 aciertos los fija la Loto y no aparecen aquí. El boleto vence a los 90 días del sorteo.</p>
 </section>
 
@@ -87,6 +91,10 @@ const fecha=(f,o)=>new Date(f+'T12:00:00Z').toLocaleDateString('es-HN',{timeZone
 const larga={weekday:'long',day:'numeric',month:'long',year:'numeric'},corta={day:'numeric',month:'short',year:'numeric'};
 const bolas=a=>a.map(n=>`<div class="b">${dos(n)}</div>`).join('');
 function proximo(){const h=new Date(Date.now()-6*36e5),d=new Date(h);if(h.getUTCHours()>=21)d.setUTCDate(d.getUTCDate()+1);while(![3,6].includes(d.getUTCDay()))d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10)}
+function tabla(x,y){
+  const a=Modelo.neto(x),b=Modelo.neto(y);
+  $('premio').innerHTML=`<tr><th>Premio</th><td>${L(a.bruto)}</td><td>${L(b.bruto)}</td></tr><tr><th>Impuesto 10%</th><td>−${L(a.impuesto)}</td><td>−${L(b.impuesto)}</td></tr><tr class="neto"><th>Recibís</th><td>${L(a.neto)}</td><td>${L(b.neto)}</td></tr>`;
+}
 function pintar(d){
   const s=d.sorteos,u=s[0];
   $('fecha').textContent='Último sorteo: '+fecha(u.fecha,larga);
@@ -94,8 +102,9 @@ function pintar(d){
   $('proximo').textContent='Próximo sorteo: '+fecha(proximo(),{weekday:'long',day:'numeric',month:'long'})+', 9:00 p. m.';
   $('base').textContent=`Calculados con los últimos ${s.length} sorteos. Cambian cuando entra un resultado nuevo.`;
   $('sugeridos').innerHTML=Modelo.sugerir(s).map(a=>`<div class="jugada"><div class="bolas">${bolas(a)}</div></div>`).join('');
-  const a=Modelo.neto(d.premio.sencillo),b=Modelo.neto(d.premio.doble);
-  $('premio').innerHTML=`<tr><th>Premio</th><td>${L(a.bruto)}</td><td>${L(b.bruto)}</td></tr><tr><th>Impuesto 10%</th><td>−${L(a.impuesto)}</td><td>−${L(b.impuesto)}</td></tr><tr class="neto"><th>Recibís</th><td>${L(a.neto)}</td><td>${L(b.neto)}</td></tr>`;
+  tabla(d.premio.sencillo,d.premio.doble);
+  $('visto').innerHTML=`Premio publicado el ${fecha(d.premio.fecha,corta)}. Puede cambiar después de cada sorteo: <a href="https://loto.hn/?pag=super_premio">ver el actual en loto.hn</a>.`;
+  $('otro').oninput=e=>{const n=Number(e.target.value.replace(/\D/g,''));e.target.value=n?n.toLocaleString('en-US'):'';n?tabla(n,n*2):tabla(d.premio.sencillo,d.premio.doble)};
   const c=Modelo.conteo(s),v=c.slice(1),mn=Math.min(...v),mx=Math.max(...v);
   $('rango').textContent=`Desde el ${fecha(s[s.length-1].fecha,corta)}. Más oscuro significa que salió más veces.`;
   $('boleto').innerHTML=v.map((x,i)=>{const t=(x-mn)/(mx-mn||1);return `<div style="background:color-mix(in srgb,#0a5c96 ${Math.round(t*100)}%,#d6e8f4);color:${t>.45?'#fff':'#0d2b45'}">${dos(i+1)}<small>${x}</small></div>`}).join('');
