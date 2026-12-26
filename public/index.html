@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es-HN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Números del Super Premio</title>
+<meta name="description" content="Último sorteo, sugerencias estadísticas y premio neto del Loto Super Premio de Honduras.">
+<style>
+:root{color-scheme:light;--fondo:#eef4f8;--papel:#fff;--tinta:#0d2b45;--suave:#4c667b;--linea:#cfdde7;--azul:#0b6fb3;--sol:#ffd23f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:17px/1.5 "Trebuchet MS","Segoe UI",system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:20px 16px 48px}
+h1{font-size:1.15rem;margin:0}h2{font-size:1.3rem;line-height:1.25;margin:0 0 6px}
+p{margin:0 0 12px}section{margin-top:36px}.s{color:var(--suave);font-size:.94rem}
+.ultimo{background:var(--tinta);color:#fff;border-radius:20px;padding:22px 18px;margin-top:14px}
+.ultimo h2{font-size:1rem;font-weight:400;color:#c9dcea}.ultimo .s{color:#c9dcea;margin:14px 0 0}
+.bolas{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;max-width:420px}
+.b{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:clamp(1.05rem,5.2vw,1.5rem);font-variant-numeric:tabular-nums;background:var(--sol);color:var(--tinta)}
+.jugada{background:var(--papel);border:1px solid var(--linea);border-radius:14px;padding:12px;margin-top:10px}
+.jugada .b{background:#fff;border:2px solid var(--azul);font-size:clamp(1rem,4.6vw,1.3rem)}
+.jugada:first-child .b{background:var(--azul);color:#fff}
+.nota{border-left:0;background:#fff3c4;border-radius:12px;padding:12px 14px;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;background:var(--papel);border-radius:14px;overflow:hidden}
+th,td{padding:11px 10px;text-align:right;border-bottom:1px solid var(--linea)}th:first-child,td:first-child{text-align:left}
+thead th{font-size:.9rem;color:var(--suave)}tbody th{font-weight:400}#premio td{white-space:nowrap}
+.neto th,.neto td{font-weight:700;font-size:1.1rem;background:#dff0e4;border:0}
+.boleto{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin-top:12px}
+.boleto div{border-radius:8px;text-align:center;padding:6px 0;line-height:1.15;font-weight:700;font-size:.95rem}
+.boleto small{display:block;font-weight:400;font-size:.75rem}
+@media(max-width:480px){.boleto{grid-template-columns:repeat(7,1fr)}}
+details{margin-top:12px}summary{cursor:pointer;color:var(--azul);padding:8px 0}
+a{color:var(--azul)}:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
+footer{margin-top:40px;border-top:1px solid var(--linea);padding-top:16px}
+</style>
+</head>
+<body>
+<main>
+<h1>Números del Super Premio</h1>
+<div class="ultimo">
+  <h2 id="fecha">Cargando el último sorteo…</h2>
+  <div class="bolas" id="ultimo"></div>
+  <p class="s" id="proximo"></p>
+</div>
+
+<section>
+  <h2>Números sugeridos para el próximo sorteo</h2>
+  <p class="s" id="base"></p>
+  <div id="sugeridos"></div>
+  <p class="nota">Cada sorteo es al azar. Estas jugadas tienen la misma probabilidad que cualquier otra: 1 en 1,107,568. Jugá solo lo que podás perder.</p>
+</section>
+
+<section>
+  <h2>Cuánto recibirías en efectivo</h2>
+  <p class="s">Premio por acertar los 6 números, menos el 10% que se retiene a los premios de L 30,000 o más.</p>
+  <table><thead><tr><th></th><th>Sencilla<br>(L 10)</th><th>Doble<br>(L 20)</th></tr></thead><tbody id="premio"></tbody></table>
+  <p class="s" style="margin-top:10px">Los premios por 3, 4 y 5 aciertos los fija la Loto y no aparecen aquí. El boleto vence a los 90 días del sorteo.</p>
+</section>
+
+<section>
+  <h2>Cuántas veces ha salido cada número</h2>
+  <p class="s" id="rango"></p>
+  <div class="boleto" id="boleto"></div>
+</section>
+
+<section>
+  <h2>¿Funciona el modelo?</h2>
+  <p id="prueba">Calculando…</p>
+  <details><summary>Cómo se calculan las sugerencias</summary>
+    <p class="s">Se cuenta cuántas veces salió cada número y se da más peso a los sorteos recientes (el peso baja a la mitad cada 30 sorteos). Un ajuste bayesiano evita exagerar rachas cortas. Luego se simulan 3,000 jugadas con esos pesos, se descartan las de suma muy alta o muy baja y las que ya salieron, y quedan las cinco mejores que no se parecen entre sí.</p></details>
+</section>
+
+<section>
+  <h2>Sorteos anteriores</h2>
+  <table><thead><tr><th>Fecha</th><th>Números</th></tr></thead><tbody id="historial"></tbody></table>
+  <details id="mas"><summary>Ver todos</summary><table><tbody id="resto"></tbody></table></details>
+</section>
+
+<footer class="s"><p id="act"></p>
+<p>Página independiente, sin relación con la Loto. Confirmá siempre tu boleto en <a href="https://loto.hn/?pag=super_premio">loto.hn</a>. Solo para mayores de 18 años.</p></footer>
+</main>
+<script src="modelo.js"></script>
+<script src="repo.js"></script>
+<script>
+const $=id=>document.getElementById(id),dos=n=>String(n).padStart(2,'0');
+const L=n=>'L\u00a0'+Math.round(n).toLocaleString('en-US');
+const fecha=(f,o)=>new Date(f+'T12:00:00Z').toLocaleDateString('es-HN',{timeZone:'UTC',...o});
+const larga={weekday:'long',day:'numeric',month:'long',year:'numeric'},corta={day:'numeric',month:'short',year:'numeric'};
+const bolas=a=>a.map(n=>`<div class="b">${dos(n)}</div>`).join('');
+function proximo(){const h=new Date(Date.now()-6*36e5),d=new Date(h);if(h.getUTCHours()>=21)d.setUTCDate(d.getUTCDate()+1);while(![3,6].includes(d.getUTCDay()))d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10)}
+function pintar(d){
+  const s=d.sorteos,u=s[0];
+  $('fecha').textContent='Último sorteo: '+fecha(u.fecha,larga);
+  $('ultimo').innerHTML=bolas(u.numeros);
+  $('proximo').textContent='Próximo sorteo: '+fecha(proximo(),{weekday:'long',day:'numeric',month:'long'})+', 9:00 p. m.';
+  $('base').textContent=`Calculados con los últimos ${s.length} sorteos. Cambian cuando entra un resultado nuevo.`;
+  $('sugeridos').innerHTML=Modelo.sugerir(s).map(a=>`<div class="jugada"><div class="bolas">${bolas(a)}</div></div>`).join('');
+  const a=Modelo.neto(d.premio.sencillo),b=Modelo.neto(d.premio.doble);
+  $('premio').innerHTML=`<tr><th>Premio</th><td>${L(a.bruto)}</td><td>${L(b.bruto)}</td></tr><tr><th>Impuesto 10%</th><td>−${L(a.impuesto)}</td><td>−${L(b.impuesto)}</td></tr><tr class="neto"><th>Recibís</th><td>${L(a.neto)}</td><td>${L(b.neto)}</td></tr>`;
+  const c=Modelo.conteo(s),v=c.slice(1),mn=Math.min(...v),mx=Math.max(...v);
+  $('rango').textContent=`Desde el ${fecha(s[s.length-1].fecha,corta)}. Más oscuro significa que salió más veces.`;
+  $('boleto').innerHTML=v.map((x,i)=>{const t=(x-mn)/(mx-mn||1);return `<div style="background:color-mix(in srgb,#0a5c96 ${Math.round(t*100)}%,#d6e8f4);color:${t>.45?'#fff':'#0d2b45'}">${dos(i+1)}<small>${x}</small></div>`}).join('');
+  const f=x=>`<tr><td>${fecha(x.fecha,corta)}</td><td>${x.numeros.map(dos).join(' ')}</td></tr>`;
+  $('historial').innerHTML=s.slice(0,8).map(f).join('');$('resto').innerHTML=s.slice(8).map(f).join('');
+  $('act').textContent='Último cambio en los datos: '+new Date(d.actualizado).toLocaleString('es-HN',{timeZone:'America/Tegucigalpa',dateStyle:'long',timeStyle:'short'});
+  setTimeout(()=>{const p=Modelo.prueba(s);$('prueba').textContent=`Lo probamos con los últimos ${p.sorteos} sorteos, usando solo los datos que había antes de cada uno. Sus jugadas acertaron en promedio ${p.promedio.toFixed(2)} de 6 números. Escogiendo al azar se esperan ${p.azar.toFixed(2)}. Una diferencia pequeña es casualidad: ningún cálculo predice el sorteo.`},50);
+}
+const leer=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});
+async function cargar(){
+  if(window.DATOS)return window.DATOS;
+  const m=(window.REPO||'').match(/github\.com[/:]([^/]+)\/([^/]+?)(?:\.git)?\/?$/);
+  if(m)try{return await leer(`https://raw.githubusercontent.com/${m[1]}/${m[2]}/${window.RAMA||'main'}/public/datos.json`)}catch{}
+  return leer('datos.json');
+}
+cargar().then(pintar).catch(()=>{$('fecha').textContent='No se pudieron cargar los datos. Recargá la página.'});
+</script>
+</body>
+</html>
