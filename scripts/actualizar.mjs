@@ -76,7 +76,9 @@ async function principal() {
     } catch (e) { console.error(`No se pudo leer ${url}: ${e.message}`); return ''; }
     finally { await p.close(); }
   };
-  const oficial = leerOficial(await texto(OFICIAL, 12000));
+  const crudo = await texto(OFICIAL, 12000);
+  const oficial = leerOficial(crudo);
+  if (!oficial.numeros || !oficial.sencillo) console.warn('Texto recibido de loto.hn:', JSON.stringify(crudo.slice(0, 1500)));
   const respaldo = leerRespaldo(await texto(RESPALDO, 3000));
   await nav.close();
   console.log('Oficial:', oficial, '| Respaldo:', respaldo.length, 'sorteos');
